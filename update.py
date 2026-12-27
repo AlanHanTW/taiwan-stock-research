@@ -293,7 +293,9 @@ def report(ms,root):
  return s
 
 def dashboard(page,now,day,month,count,total,preview=False):
- repo='https://github.com/alanhan0616-source/taiwan-stock-research/actions'
+ slug=os.getenv('GITHUB_REPOSITORY','alanhan0616-source/taiwan-stock-research')
+ if not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+',slug):raise ValueError('Invalid repository')
+ repo='https://github.com/'+slug+'/actions'
  event={'schedule':'自動排程','workflow_dispatch':'手動執行'}.get(os.getenv('GITHUB_EVENT_NAME'),'本機產生')
  stamp=now.strftime('%Y/%m/%d %H:%M')
  if preview: stamp='預覽模式';event='示範資料'
@@ -314,7 +316,7 @@ def dashboard(page,now,day,month,count,total,preview=False):
  new+=f"""</dl><p>本頁來源 · {event}　<span id="runInfo"></span></p>
  <p>每週六及每月 1 日 10:30 預計執行。來源尚未公布新資料時，集保日可能維持不變。</p>
  <noscript>請啟用 JavaScript 或點選執行紀錄確認狀態。</noscript></section>
- <script>(()=>{{const built={int(now.timestamp()*1000)}, chip="{day}", month="{month}", demo={json.dumps(preview)};
+ <script>(()=>{{const slug={json.dumps(slug)}, built={int(now.timestamp()*1000)}, chip="{day}", month="{month}", demo={json.dumps(preview)};
  """+r"""
  const oneDay=86400000, offset=28800000, signal=document.querySelector('#signal'), info=document.querySelector('#runInfo');
  function slot(t){
@@ -339,7 +341,7 @@ def dashboard(page,now,day,month,count,total,preview=False):
    if(demo){info.textContent='離線預覽，未查詢 GitHub';return}
    info.textContent='查詢執行紀錄中…';
    try{
-     const res=await fetch('https://api.github.com/repos/alanhan0616-source/taiwan-stock-research/actions/workflows/update.yml/runs?branch=main&per_page=10',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+     const res=await fetch('https://api.github.com/repos/'+slug+'/actions/workflows/update.yml/runs?branch=main&per_page=10',{cache:'no-store',signal:AbortSignal.timeout(8000)});
      if(!res.ok)throw Error();
      const runs=(await res.json()).workflow_runs, r=runs[0];
      const label=r.event==='schedule'?'排程':r.event==='workflow_dispatch'?'手動':'其他';
