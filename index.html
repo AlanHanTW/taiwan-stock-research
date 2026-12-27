@@ -13,11 +13,11 @@
  #signal.alert{background:#ffe3df;color:#942819}#signal.warn{background:#fff0c7;color:#744400}
  @media(max-width:580px){body{padding:12px}#status{padding:14px}#status dl{grid-template-columns:1fr 1fr}#status dd{font-size:15px}}
  </style><section id="status"><header><strong id="signal" role="status">正在檢查資料日期</strong>
- <a href="https://github.com/alanhan0616-source/taiwan-stock-research/actions/workflows/update.yml" target="_blank" rel="noopener">查看執行紀錄 ↗</a></header>
- <dl><div style="overflow:visible"><dt>本頁產生時間（台灣）</dt><dd>2026/12/27 17:50</dd></div><div style="overflow:visible"><dt>最新集保日</dt><dd>2026-12-24</dd></div><div style="overflow:visible"><dt>月行情</dt><dd>2026-11</dd></div><div style="overflow:visible"><dt>可比較比例</dt><dd>100.0%（1,995/1,995）</dd></div><div style="overflow:visible"><dt>下次排程（台灣）</dt><dd><span id="nextRun">計算中</span></dd></div></dl><p>本頁來源 · 手動執行　<span id="runInfo"></span></p>
+ <a href="https://github.com/AlanHanTW/taiwan-stock-research/actions/workflows/update.yml" target="_blank" rel="noopener">查看執行紀錄 ↗</a></header>
+ <dl><div style="overflow:visible"><dt>本頁產生時間（台灣）</dt><dd>2026/12/27 17:57</dd></div><div style="overflow:visible"><dt>最新集保日</dt><dd>2026-12-24</dd></div><div style="overflow:visible"><dt>月行情</dt><dd>2026-11</dd></div><div style="overflow:visible"><dt>可比較比例</dt><dd>100.0%（1,995/1,995）</dd></div><div style="overflow:visible"><dt>下次排程（台灣）</dt><dd><span id="nextRun">計算中</span></dd></div></dl><p>本頁來源 · 手動執行　<span id="runInfo"></span></p>
  <p>每週六及每月 1 日 10:30 預計執行。來源尚未公布新資料時，集保日可能維持不變。</p>
  <noscript>請啟用 JavaScript 或點選執行紀錄確認狀態。</noscript></section>
- <script>(()=>{const built=1798365020308, chip="2026-12-24", month="2026-11", demo=false;
+ <script>(()=>{const slug="AlanHanTW/taiwan-stock-research", built=1798365451577, chip="2026-12-24", month="2026-11", demo=false;
  
  const oneDay=86400000, offset=28800000, signal=document.querySelector('#signal'), info=document.querySelector('#runInfo');
  function slot(t){
@@ -42,7 +42,7 @@
    if(demo){info.textContent='離線預覽，未查詢 GitHub';return}
    info.textContent='查詢執行紀錄中…';
    try{
-     const res=await fetch('https://api.github.com/repos/alanhan0616-source/taiwan-stock-research/actions/workflows/update.yml/runs?branch=main&per_page=10',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+     const res=await fetch('https://api.github.com/repos/'+slug+'/actions/workflows/update.yml/runs?branch=main&per_page=10',{cache:'no-store',signal:AbortSignal.timeout(8000)});
      if(!res.ok)throw Error();
      const runs=(await res.json()).workflow_runs, r=runs[0];
      const label=r.event==='schedule'?'排程':r.event==='workflow_dispatch'?'手動':'其他';
