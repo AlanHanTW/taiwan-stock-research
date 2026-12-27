@@ -292,6 +292,72 @@ def report(ms,root):
  s+='''</table></div></section><p>各列限 A 前 10 檔及當列均有完整報酬的月份，等權計算，未滿指定檔數不計入。日均成交額至少 500 萬元、有連續 13 個月末價格且最近一月交易天數達 70%。動能依近 3、6 月及跳過最近月的長期報酬排名加權 30%、40%、30%。B、E 於動能前 100 檔按近 12 個月月報酬標準差由低到高挑選。C、E 要求四週持股比上升，D、E 要求訊號月之前一月營收年增為正。因子在前 100 名覆蓋須達 90%。營收採歷史彙總表，無逐筆公告與更正時點，僅供探索。名單有存活者偏差。資料來自 Yahoo、公開資訊觀測站、臺灣集中保管結算所（經 wirelessr/tdcc-opendata-archive，政府資料開放授權條款第 1 版）。</p></body></html>'''
  return s
 
+def dashboard(page,now,day,month,count,total,preview=False):
+ repo='https://github.com/alanhan0616-source/taiwan-stock-research/actions'
+ event={'schedule':'自動排程','workflow_dispatch':'手動執行'}.get(os.getenv('GITHUB_EVENT_NAME'),'本機產生')
+ stamp=now.strftime('%Y/%m/%d %H:%M')
+ if preview: stamp='預覽模式';event='示範資料'
+ new=f"""<style>
+ #status{{padding:20px;background:#103b40;color:#f5fffa;margin-top:18px}}
+ #status a{{color:#c2f5dc;font-size:14px;text-underline-offset:4px}}
+ #status header{{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}}
+ #status dl{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:16px 0;border-block:1px solid #ffffff36;padding:14px 0}}
+ #status dt{{font-size:13px;color:#b4d6d1}}#status dd{{margin:2px 0 0;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}}
+ #status p{{margin:5px 0;font-size:14px}}#signal{{background:#dcf8e9;color:#114c39;border-radius:7px;padding:5px 10px}}
+ #signal.alert{{background:#ffe3df;color:#942819}}#signal.warn{{background:#fff0c7;color:#744400}}
+ @media(max-width:580px){{body{{padding:12px}}#status{{padding:14px}}#status dl{{grid-template-columns:1fr 1fr}}#status dd{{font-size:15px}}}}
+ </style><section id="status"><header><strong id="signal" role="status">正在檢查資料日期</strong>
+ <a href="{repo}/workflows/update.yml" target="_blank" rel="noopener">查看執行紀錄 ↗</a></header>
+ <dl>"""
+ for key,val in [('本頁產生時間（台灣）',stamp),('最新集保日',day),('月行情',month),('可比較比例',f'{count/total:.1%}（{count:,}/{total:,}）'),('下次排程（台灣）','<span id="nextRun">計算中</span>')]:
+  new+=f'<div style="overflow:visible"><dt>{key}</dt><dd>{val}</dd></div>'
+ new+=f"""</dl><p>本頁來源 · {event}　<span id="runInfo"></span></p>
+ <p>每週六及每月 1 日 10:30 預計執行。來源尚未公布新資料時，集保日可能維持不變。</p>
+ <noscript>請啟用 JavaScript 或點選執行紀錄確認狀態。</noscript></section>
+ <script>(()=>{{const built={int(now.timestamp()*1000)}, chip="{day}", month="{month}", demo={json.dumps(preview)};
+ """+r"""
+ const oneDay=86400000, offset=28800000, signal=document.querySelector('#signal'), info=document.querySelector('#runInfo');
+ function slot(t){
+   const d=new Date(t+offset);
+   d.setUTCHours(10,30,0,0);
+   while(d.getTime()-offset<=t || (d.getUTCDay()!==6 && d.getUTCDate()!==1))d.setUTCDate(d.getUTCDate()+1);
+   return d.getTime()-offset;
+ }
+ function fmt(t){return new Date(t+offset).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/')}
+ function showState(v,cls=''){signal.className=cls;signal.textContent=v}
+ async function inspect(){
+   const now=demo?built:Date.now(), tw=new Date(now+offset);
+   document.querySelector('#nextRun').textContent=fmt(slot(now));
+   const old=Math.floor((now+offset)/oneDay)-Date.parse(chip+'T00:00:00Z')/oneDay>10;
+   const prev=new Date(Date.UTC(tw.getUTCFullYear(),tw.getUTCMonth()-1,1)).toISOString().slice(0,7);
+   let warnings=[];
+   if(old)warnings.push('集保資料超過 10 天');
+   if(month<prev)warnings.push('上月行情待更新');
+   if(now>slot(built)+2*3600000)warnings.push('排程後尚未看到新版');
+   const paint=()=>showState(warnings.join(' · ')||'資料在期限內',warnings.length?'alert':'');
+   paint();
+   if(demo){info.textContent='離線預覽，未查詢 GitHub';return}
+   info.textContent='查詢執行紀錄中…';
+   try{
+     const res=await fetch('https://api.github.com/repos/alanhan0616-source/taiwan-stock-research/actions/workflows/update.yml/runs?branch=main&per_page=10',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+     if(!res.ok)throw Error();
+     const runs=(await res.json()).workflow_runs, r=runs[0];
+     const label=r.event==='schedule'?'排程':r.event==='workflow_dispatch'?'手動':'其他';
+     const last=runs.find(x=>x.conclusion==='success');
+     const state=r.status!=='completed'?'尚未完成':r.conclusion==='success'?'成功':r.conclusion==='failure'?'失敗':'未成功';
+     info.textContent='最新執行 #'+r.run_number+'（'+label+'）'+state+(last?' ｜最近成功完成 '+fmt(Date.parse(last.updated_at)):'');
+     if(r.status==='completed'&&r.conclusion!=='success')warnings.unshift('最新執行'+state);
+     if(r.conclusion==='success'&&Date.parse(r.created_at)>built+60000)warnings.push('可能仍顯示舊頁，請重新整理');
+     paint();
+   }catch{
+     info.textContent='暫時無法查詢 GitHub，請點上方執行紀錄。';
+     if(!warnings.length)showState('資料在期限內 · 執行狀態未確認','warn');
+   }
+ }
+ inspect();document.addEventListener('visibilitychange',()=>{if(!document.hidden)inspect()});
+ })()</script>"""
+ return page.replace('</h1>','</h1>'+new,1)
+
 if __name__ == '__main__':
  root=Path(__file__).resolve().parent/'data'
  today=datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat()
@@ -303,6 +369,7 @@ if __name__ == '__main__':
  if not w or (pd.Timestamp(today)-pd.Timestamp(max(w))).days>10 or cnt<.9*len(ms[-1][2]):
   raise RuntimeError('集保資料過期或覆蓋不足，保留原網站')
  page=watch(ms,w,today).replace('固定快照，僅供研究。','每週更新的資料快照，僅供研究。')
+ page=dashboard(page,datetime.now(ZoneInfo('Asia/Taipei')),max(w),ms[-1][0],cnt,len(ms[-1][2]))
  out=root.parent/'index.html'
  tmp=out.with_suffix('.part');tmp.write_text(page,encoding='utf-8');os.replace(tmp,out)
  print(msg,cnt)
